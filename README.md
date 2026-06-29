@@ -1,4 +1,4 @@
-# Alpha Generation — Wealth Management
+# Alpha Generation — Wealth Management (Experimental Framework)
 
 A self-contained Python algorithmic simulation project for **alpha generation** in the wealth management industry, focused on **alternative assets**.
 
