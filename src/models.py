@@ -21,7 +21,8 @@ import pathlib
 import sys
 import joblib
 import warnings
-warnings.filterwarnings("ignore")
+warnings.filterwarnings("ignore", category=UserWarning, module="lightgbm")
+warnings.filterwarnings("ignore", category=UserWarning, module="xgboost")
 
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import (
@@ -289,7 +290,13 @@ def run(save_models: bool = True, save_data: bool = True, save_charts: bool = Tr
     charts_dir.mkdir(parents=True, exist_ok=True)
 
     print("Loading feature matrix …")
-    fm = pd.read_csv(data_dir / "feature_matrix.csv", parse_dates=["date"])
+    feat_path = data_dir / "feature_matrix.csv"
+    if not feat_path.exists():
+        raise FileNotFoundError(
+            f"feature_matrix.csv not found at {feat_path}. "
+            "Run notebooks 01–04 first to generate the feature matrix."
+        )
+    fm = pd.read_csv(feat_path, parse_dates=["date"])
     fm = fm.dropna(subset=["target"])
     fm["target"] = fm["target"].astype(int)
 
@@ -299,9 +306,12 @@ def run(save_models: bool = True, save_data: bool = True, save_charts: bool = Tr
     X_train, y_train, _, _, feat_cols = _get_XY(train_fm)
     X_test,  y_test,  dates_test, assets_test, _ = _get_XY(test_fm)
 
-    # Fill any residual NaNs with column median
-    X_train = X_train.fillna(X_train.median())
-    X_test  = X_test.fillna(X_train.median())
+    # Replace ±inf with NaN, then fill all NaNs with the train-set column median.
+    X_train = X_train.replace([np.inf, -np.inf], np.nan)
+    X_test  = X_test.replace([np.inf, -np.inf], np.nan)
+    train_median = X_train.median()
+    X_train = X_train.fillna(train_median)
+    X_test  = X_test.fillna(train_median)
 
     print("Training Random Forest …")
     rf = train_random_forest(X_train, y_train)
@@ -326,7 +336,7 @@ def run(save_models: bool = True, save_data: bool = True, save_charts: bool = Tr
 
     # Compute ensemble alpha scores on the full dataset
     X_all, _, dates_all, assets_all, _ = _get_XY(fm)
-    X_all = X_all.fillna(X_train.median())
+    X_all = X_all.fillna(train_median)
     proba_all = ensemble_predict_proba(X_all, models)
     scores_all = compute_alpha_score(proba_all)
 
@@ -335,10 +345,14 @@ def run(save_models: bool = True, save_data: bool = True, save_charts: bool = Tr
         "asset":      assets_all,
         "alpha_score": scores_all,
     })
-    alpha_df["asset_class"] = alpha_df["asset"].str[:2].map({
+    _PREFIX_MAP = {
         "PE": "private_equity", "HF": "hedge_fund",
         "RA": "real_assets",    "SC": "structured_credit",
-    })
+    }
+    alpha_df["asset_class"] = alpha_df["asset"].str[:2].map(_PREFIX_MAP)
+    unknown = alpha_df.loc[alpha_df["asset_class"].isna(), "asset"].unique()
+    if len(unknown):
+        raise ValueError(f"Unknown asset prefix(es) in alpha_df: {unknown.tolist()}")
 
     if save_data:
         alpha_df.to_csv(data_dir / "alpha_scores.csv", index=False)
@@ -365,13 +379,14 @@ def run(save_models: bool = True, save_data: bool = True, save_charts: bool = Tr
         print(f"  Saved charts to {charts_dir}")
 
     return {
-        "models":   models,
-        "results":  results,
-        "feat_cols": feat_cols,
-        "alpha_df": alpha_df,
-        "train_fm": train_fm,
-        "test_fm":  test_fm,
-        "X_train":  X_train,
-        "X_test":   X_test,
-        "y_test":   y_test,
+        "models":       models,
+        "results":      results,
+        "feat_cols":    feat_cols,
+        "alpha_df":     alpha_df,
+        "train_fm":     train_fm,
+        "test_fm":      test_fm,
+        "X_train":      X_train,
+        "X_test":       X_test,
+        "y_test":       y_test,
+        "train_median": train_median,   # use this to impute future data consistently
     }

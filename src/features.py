@@ -83,8 +83,9 @@ def build_return_features(
     # Max drawdown over trailing 12 months
     feats["max_dd_12m"] = returns.rolling(12).apply(_max_drawdown, raw=False)
     # Calmar: annualised return / abs(max_dd)
+    # Clip to ±50 to prevent extreme values when max drawdown is near zero.
     ann_ret = returns.rolling(12).apply(lambda x: (1+x).prod() - 1, raw=True)
-    feats["calmar_12m"] = ann_ret / (feats["max_dd_12m"].abs() + 1e-8)
+    feats["calmar_12m"] = (ann_ret / (feats["max_dd_12m"].abs() + 1e-8)).clip(-50, 50)
 
     return feats
 

@@ -1,0 +1,346 @@
+
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>build_paper_docx.py — Review</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #1f2328;
+    background: #ffffff;
+    margin: 0;
+    padding: 24px 16px 40px;
+  }
+  .page { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0 0 4px; }
+  .subtitle { color: #57606a; font-size: 13px; margin-bottom: 28px; }
+  h2 { font-size: 14px; font-weight: 700; margin: 32px 0 10px; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; }
+  h3 { font-size: 13px; font-weight: 700; margin: 20px 0 6px; color: #1f2328; }
+
+  /* Summary bar */
+  .summary-row { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 28px; }
+  .badge {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 10px 18px; border: 1px solid #e5e7eb;
+    border-radius: 6px; background: #f7f8fa; min-width: 110px;
+  }
+  .badge .num { font-size: 24px; font-weight: 700; }
+  .badge .lbl { font-size: 11px; color: #57606a; text-transform: uppercase; letter-spacing: .04em; }
+  .badge.red   { border-color: #fca5a5; background: #fff5f5; }
+  .badge.amber { border-color: #fcd34d; background: #fffbeb; }
+  .badge.green { border-color: #86efac; background: #f0fff4; }
+  .badge.blue  { border-color: #93c5fd; background: #eff6ff; }
+
+  /* Finding cards */
+  .findings { display: flex; flex-direction: column; gap: 14px; }
+  .card {
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .card-header {
+    display: flex; align-items: baseline; gap: 10px;
+    padding: 8px 14px;
+    background: #f7f8fa;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .sev {
+    font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 3px;
+  }
+  .sev-high   { background: #fee2e2; color: #b91c1c; }
+  .sev-medium { background: #fef3c7; color: #92400e; }
+  .sev-low    { background: #dbeafe; color: #1d4ed8; }
+  .sev-good   { background: #dcfce7; color: #166534; }
+  .card-title { font-weight: 600; font-size: 13px; }
+  .card-body  { padding: 10px 14px; font-size: 13px; }
+  .card-body p { margin: 0 0 6px; }
+  .card-body p:last-child { margin-bottom: 0; }
+  code {
+    font-family: "Cascadia Code", "Consolas", monospace;
+    font-size: 12px;
+    background: #f0f1f4;
+    padding: 1px 4px;
+    border-radius: 3px;
+  }
+  .fix {
+    margin-top: 8px;
+    padding: 7px 10px;
+    background: #f0fff4;
+    border-left: 3px solid #86efac;
+    border-radius: 0 4px 4px 0;
+    font-size: 12px;
+  }
+  .fix strong { color: #166534; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 10px 0; }
+  th { background: #f7f8fa; border: 1px solid #e5e7eb; padding: 6px 10px; text-align: left; font-weight: 600; }
+  td { border: 1px solid #e5e7eb; padding: 6px 10px; vertical-align: top; }
+  tr:nth-child(even) td { background: #fafafa; }
+  td.match { color: #166534; font-weight: 600; }
+  td.mismatch { color: #b91c1c; font-weight: 600; }
+
+  footer {
+    margin-top: 48px;
+    padding-top: 12px;
+    border-top: 1px solid #e5e7eb;
+    text-align: center;
+    font-size: 12px;
+    color: #57606a;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>build_paper_docx.py — Review</h1>
+  <p class="subtitle">Reviewed against: <code>src/features.py</code>, <code>src/models.py</code>, <code>src/config.py</code>, <code>alpha-generation-plan.md</code>, <code>requirements.txt</code></p>
+
+  <div class="summary-row">
+    <div class="badge red">  <span class="num">2</span><span class="lbl">Factual errors</span></div>
+    <div class="badge amber"><span class="num">4</span><span class="lbl">Inconsistencies</span></div>
+    <div class="badge blue"> <span class="num">3</span><span class="lbl">Code quality</span></div>
+    <div class="badge green"><span class="num">5</span><span class="lbl">Strengths</span></div>
+  </div>
+
+  
+  <h2>🔴 Factual Errors — Paper Claims vs. Actual Code</h2>
+  <div class="findings">
+
+    <div class="card">
+      <div class="card-header">
+        <span class="sev sev-high">High</span>
+        <span class="card-title">Feature count wrong: "9 return-based features" — actual code emits 11</span>
+      </div>
+      <div class="card-body">
+        <p>Section III-D states: <em>"rolling returns at horizons w ∈ {3,6,12} months, annualized rolling volatility, and rolling Sharpe and Calmar ratio proxies — 9 features total."</em></p>
+        <p><code>build_return_features()</code> in <code>src/features.py:71</code> actually produces:</p>
+        <table>
+          <tr><th>Feature</th><th>Count</th></tr>
+          <tr><td><code>ret_3m, vol_3m, sharpe_3m</code> × 3 windows</td><td>9</td></tr>
+          <tr><td><code>max_dd_12m</code></td><td>1</td></tr>
+          <tr><td><code>calmar_12m</code></td><td>1</td></tr>
+          <tr><th>Total return-based</th><th class="mismatch">11 (paper says 9)</th></tr>
+        </table>
+        <p>The paper also mentions "max drawdown" in Section III-D body text but then excludes it from the sub-group tally. The correct breakdown should be 11 return-based + 4 statistical + 3 macro-interaction + 4 macro levels + 1 sentiment = <strong>23 total</strong> (total is still correct).</p>
+        <div class="fix"><strong>Fix:</strong> Change sub-group description (i) to "ret, vol, Sharpe (×3 windows), max drawdown, Calmar — 11 features total." Total remains 23.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="sev sev-high">High</span>
+        <span class="card-title">Appendix A: Python version mismatch — paper says 3.10, user environment is 3.14</span>
+      </div>
+      <div class="card-body">
+        <p>Appendix A (line 687) hard-codes: <em>"Python 3.10 with NumPy 1.26.4, pandas 2.2.2, scikit-learn 1.4.2, XGBoost 2.0.3, LightGBM 4.3.0"</em>.</p>
+        <p>The active environment (as evidenced by the jinja2 error stack trace in this session) is <strong>Python 3.14</strong>. The package versions are pinned in <code>requirements.txt</code> which does match the rest of the listed values, but the Python version claim is wrong and will mislead readers attempting reproduction.</p>
+        <div class="fix"><strong>Fix:</strong> Either resolve to the actual Python version at run-time (<code>sys.version</code>) or update the string to "Python ≥ 3.10" / match the real environment. Consider generating this line programmatically.</div>
+      </div>
+    </div>
+
+  </div>
+
+  
+  <h2>🟡 Inconsistencies — Paper vs. Project Design</h2>
+  <div class="findings">
+
+    <div class="card">
+      <div class="card-header">
+        <span class="sev sev-medium">Medium</span>
+        <span class="card-title">Sentiment corpus size: paper says 10,080, but stated formula gives 10,080 only under one interpretation</span>
+      </div>
+      <div class="card-body">
+        <p>Section III-C: <em>"84 periods × 4 asset classes × 30 headlines = 10,080 labeled documents."</em> The arithmetic is 84 × 4 × 30 = 10,080 ✓. However, the plan (Sub-Task 3) says the corpus is generated <em>per asset class per period</em>, which is consistent. The sentence is technically correct but slightly misleading — it implies 30 articles per cell, whereas the actual per-period corpus density determines classifier quality and is worth stating more precisely.</p>
+        <div class="fix"><strong>Suggestion:</strong> Verify the exact article count in <code>src/sentiment.py</code> and cross-check. If correct, no change needed; if different, update the number.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="sev sev-medium">Medium</span>
+        <span class="card-title">Train/test split dates: paper says "≈ 50 months" but 70% of 72 periods = 50.4 → boundary is ambiguous</span>
+      </div>
+      <div class="card-body">
+        <p>Section III-E: <em>"first 70% … ≈ 50 months, Jan 2019 – Feb 2023 … remaining 30% … ≈ 22 months, Feb 2023 – Dec 2024."</em></p>
+        <p>The simulation covers Jan 2018 – Dec 2024 = 84 total periods. After discarding 12 warm-up months the dataset covers Jan 2019 – Dec 2024 = 72 periods. 70% of 72 = 50.4 periods. The boundary month "Feb 2023" implies 50 training periods (Jan 2019 … Feb 2023 inclusive = 50 months ✓). 22 test months matches the remaining 22 ✓. Dates check out but the paper should clarify whether the split index is floor or ceiling.</p>
+        <p>Also, Table I caption says "Feb 2023 – Dec 2024" for the test set, which is 22 months ✓ — consistent. No factual error, but the approximate language ("≈") mixed with specific months looks odd.</p>
+        <div class="fix"><strong>Suggestion:</strong> Drop the "≈" qualifier since the exact dates are provided: "the first 50 periods (Jan 2019 – Feb 2023) constitute the training set and the remaining 22 periods (Mar 2023 – Dec 2024) the test set."</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="sev sev-medium">Medium</span>
+        <span class="card-title">Target variable observation count: "1,656" — depends on exact NaN drop behaviour</span>
+      </div>
+      <div class="card-body">
+        <p>Section III-D: <em>"a final dataset of 1,656 labeled observations (72 periods × 23 assets)."</em></p>
+        <p>72 × 23 = 1,656 ✓ in theory, but <code>src/features.py:198</code> calls <code>flat.dropna(subset=["target_raw"])</code> and further NaN drops may occur in <code>models.py</code> on feature columns. If any asset-period pair produces a NaN feature the count will be lower. The claim of exactly 1,656 should be validated against the actual CSV row count.</p>
+        <div class="fix"><strong>Fix:</strong> Read the actual CSV (<code>data/feature_matrix.csv</code>) row count before finalising this number, or replace with "up to 1,656 observations" to be safe.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="sev sev-medium">Medium</span>
+        <span class="card-title">Venue target: paper submitted to IEEE TPAMI — scope mismatch</span>
+      </div>
+      <div class="card-body">
+        <p>Line 157: <em>"Submitted to IEEE Transactions on Pattern Analysis and Machine Intelligence."</em></p>
+        <p>IEEE TPAMI is strictly a computer-vision and pattern-recognition journal. A quantitative finance / wealth management paper would typically target: IEEE Transactions on Neural Networks and Learning Systems, Journal of Financial Economics, Quantitative Finance, or Journal of Portfolio Management. This is not a code bug, but it affects the paper's credibility if shared externally.</p>
+        <div class="fix"><strong>Suggestion:</strong> Change venue to a more appropriate target, e.g., "IEEE Transactions on Neural Networks and Learning Systems" or "Journal of Portfolio Management" or keep it as a placeholder with a comment.</div>
+      </div>
+    </div>
+
+  </div>
+
+  
+  <h2>🔵 Code Quality Issues</h2>
+  <div class="findings">
+
+    <div class="card">
+      <div class="card-header">
+        <span class="sev sev-low">Low</span>
+        <span class="card-title">Module-level side effects: <code>doc</code>, <code>section</code>, all content are at module scope</span>
+      </div>
+      <div class="card-body">
+        <p>The entire script runs at import time — <code>doc = Document()</code> (line 19), all <code>heading1()</code>, <code>body()</code>, <code>add_table()</code> calls, and <code>doc.save()</code> execute unconditionally on <code>import</code> or <code>python build_paper_docx.py</code>. There is no <code>if __name__ == "__main__":</code> guard.</p>
+        <p>This means: accidental import during testing or from another script will write a file to disk.</p>
+        <div class="fix"><strong>Fix:</strong> Wrap all content-generation calls and <code>doc.save()</code> inside <code>if __name__ == "__main__": main()</code>, with the helpers defined at module scope as they are now.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="sev sev-low">Low</span>
+        <span class="card-title">Hard-coded result ranges (Tables I &amp; II) will diverge from actual notebook outputs</span>
+      </div>
+      <div class="card-body">
+        <p>Tables I and II contain manually typed performance ranges (e.g., <code>"0.38–0.42"</code>, <code>"+6.8% – +8.1%"</code>). These are not read from any CSV or model artefact — they are static text that could silently disagree with the actual results stored in <code>data/alpha_scores.csv</code>, <code>data/opportunity_ranking.csv</code>, and model evaluation logs.</p>
+        <p>If any pipeline parameter changes (seed, features, train ratio), the tables in the paper will be wrong without any error or warning.</p>
+        <div class="fix"><strong>Suggestion (pragmatic):</strong> At minimum, add a prominent comment near each table: <code># SYNC: update manually after re-running notebooks/05_models.ipynb and 06_portfolio.ipynb</code>. Ideal fix: read result CSVs at build time and format table rows programmatically.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="sev sev-low">Low</span>
+        <span class="card-title"><code>add_table</code> does not apply header row shading — table body overrides font set in header loop</span>
+      </div>
+      <div class="card-body">
+        <p>In <code>add_table()</code> (line 117–124), header cells are first populated via <code>hdr_cells[i].text = h</code>, which creates a new run. The loop <code>for run in para.runs</code> then tries to style it — but <code>cell.text = …</code> creates the run before the loop, so this works. However, header rows have no background shading; visually they are only distinguished by bold text, which may be hard to read in the final DOCX.</p>
+        <div class="fix"><strong>Suggestion:</strong> Add a light grey cell shading to header row cells using <code>OxmlElement</code> to set <code>w:shd</code>, consistent with the IEEE Table Grid style expectation.</div>
+      </div>
+    </div>
+
+  </div>
+
+  
+  <h2>✅ Strengths</h2>
+  <div class="findings">
+
+    <div class="card">
+      <div class="card-header">
+        <span class="sev sev-good">Good</span>
+        <span class="card-title">Content accuracy: all methodology descriptions correctly reflect the implementation</span>
+      </div>
+      <div class="card-body">
+        <p>The stochastic process descriptions (J-curve logistic, GBM Markov switching, AR(1) with CPI linkage, Vasicek credit spread) in Sections III-B match the design-plan narrative. Equations (1)–(5) are correctly stated and use consistent notation. The hyperparameter tables in Appendix A exactly match <code>config.py</code> values (RF: depth 6, min_leaf 5; XGB/LGBM: depth 5, lr 0.05, subsample 0.8).</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="sev sev-good">Good</span>
+        <span class="card-title">Reference list is well-chosen and consistently formatted</span>
+      </div>
+      <div class="card-body">
+        <p>All 17 references follow IEEE citation style with volume/issue/page numbers. Key foundational works are cited (Fama [1], Markowitz [2], Gu/Kelly/Xiu [3], Tetlock [6]). The hanging-indent paragraph format (<code>first_line_indent = -0.2"</code>) is correctly implemented for reference entries.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="sev sev-good">Good</span>
+        <span class="card-title">Output path is robust and idempotent</span>
+      </div>
+      <div class="card-body">
+        <p>Line 17: <code>OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)</code> ensures the <code>outputs/</code> directory is always created before writing, and the path is computed relative to the script file (<code>__file__</code>) not the CWD — so the script works from any working directory.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="sev sev-good">Good</span>
+        <span class="card-title">Page layout correctly mimics single-column IEEE format</span>
+      </div>
+      <div class="card-body">
+        <p>Letter paper (8.5" × 11"), 2.5 cm margins all sides, Times New Roman 10pt body, section headings in small-caps uppercase bold — all match IEEE Transactions single-column author guidelines. The <code>separator()</code> horizontal rule between abstract and body, and between body and references, is a nice structural touch.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="sev sev-good">Good</span>
+        <span class="card-title">Discussion section is intellectually honest about synthetic-data limitations</span>
+      </div>
+      <div class="card-body">
+        <p>The "Limitations" disc_item explicitly names the key weaknesses: absence of cross-asset-class co-dependencies, no systemic-stress clustering, and the classification target precluding continuous return comparison. These are the correct limitations to disclose and are stated clearly.</p>
+      </div>
+    </div>
+
+  </div>
+
+  
+  <h2>Summary — Fixes by Priority</h2>
+  <table>
+    <tr>
+      <th>#</th><th>Location</th><th>Issue</th><th>Effort</th>
+    </tr>
+    <tr>
+      <td>1</td>
+      <td>Line ~404 (feat_items[0])</td>
+      <td class="mismatch">Return-based features count: change "9 features total" → "11 features total" (add max_dd_12m, calmar_12m)</td>
+      <td>1 line</td>
+    </tr>
+    <tr>
+      <td>2</td>
+      <td>Line 687 (Appendix A)</td>
+      <td class="mismatch">Python version: "3.10" → match actual environment or use "≥ 3.10"</td>
+      <td>1 line</td>
+    </tr>
+    <tr>
+      <td>3</td>
+      <td>Lines 432–433 (Section III-E)</td>
+      <td>Train/test period wording: drop "≈" and correct test start month to "Mar 2023"</td>
+      <td>1 line</td>
+    </tr>
+    <tr>
+      <td>4</td>
+      <td>Line 157 (affil_p)</td>
+      <td>IEEE TPAMI is wrong venue for a finance paper — change to appropriate journal</td>
+      <td>1 line</td>
+    </tr>
+    <tr>
+      <td>5</td>
+      <td>Lines 505–515, 542–552</td>
+      <td>Tables I &amp; II: add sync comments or load values from CSVs</td>
+      <td>Low</td>
+    </tr>
+    <tr>
+      <td>6</td>
+      <td>End of file (~line 721)</td>
+      <td>Add <code>if __name__ == "__main__":</code> guard</td>
+      <td>Low</td>
+    </tr>
+  </table>
+
+</div>
+<footer>Made with IBM Bob</footer>
+</body>
+</html>
